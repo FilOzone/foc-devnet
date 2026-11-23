@@ -115,6 +115,12 @@ during cleanup.
 └── tmp/
 ```
 
+Proof parameters use the shared cache at `/var/tmp/filecoin-proof-parameters`.
+Reusing the cache requires read access. Downloads, repairs, and imports require
+write access. To migrate an older cache, copy missing files from
+`<base-dir>/docker/volumes/cache/filecoin-proof-parameters/` into the shared
+cache before running [`clean`](cli.md#clean).
+
 `genesis/` contains generated files for inspection. There is no custom-genesis
 CLI or configuration option, and startup does not pause for template edits.
 
@@ -128,26 +134,3 @@ Do not publish the file or use its keys outside the devnet.
 
 If present, `step_context.json` can help diagnose startup. Unlike
 `devnet-info.json`, its format is internal and can change without notice.
-
-## Shared Proof Parameter Cache
-
-foc-devnet shares `/var/tmp/filecoin-proof-parameters` with other Filecoin
-tools, independently of `FOC_DEVNET_BASEDIR`. Lotus, lotus-miner, and Curio
-mount the directory read-only at the same path. The host and container users
-need read access to reuse an existing cache.
-
-At startup, Lotus verifies the required 2 KiB proof parameters offline. If
-any required file is missing or damaged, foc-devnet downloads and verifies
-a fresh set in a temporary directory, installs missing or damaged files,
-and verifies the shared cache again before proceeding. Repair and import
-require write access to the cache directory. If another account owns it,
-ask the owner or administrator for access.
-
-To migrate parameters from the old default foc-devnet cache, copy them before
-running [`clean`](cli.md#clean). `cp -n` preserves existing files in the shared
-cache. Substitute your old base directory if you used `FOC_DEVNET_BASEDIR`.
-
-```bash
-mkdir -p /var/tmp/filecoin-proof-parameters
-cp -Rn ~/.foc-devnet/docker/volumes/cache/filecoin-proof-parameters/. /var/tmp/filecoin-proof-parameters/
-```
