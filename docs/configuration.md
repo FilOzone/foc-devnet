@@ -11,7 +11,7 @@ The configuration file is `~/.foc-devnet/config.toml` by default, or
 
 The following is a complete example with the current compiled defaults.
 Each component source has one variant table, such as `[lotus.GitTag]`.
-Set top-level port and provider counts before the source tables.
+Set top-level ports, provider counts, and the Lotus build type before the source tables.
 
 ```toml
 port_range_start = 5700
@@ -19,6 +19,7 @@ port_range_count = 100
 active_pdp_sp_count = 2
 approved_pdp_sp_count = 2
 endorsed_pdp_sp_count = 1
+lotus_build_type = "2k"
 
 [lotus.GitTag]
 url = "https://github.com/filecoin-project/lotus.git"
@@ -57,12 +58,27 @@ dir = "/home/user/dev/pdp"
 | `active_pdp_sp_count` | usize | 2 | Number of Curio providers to run and register |
 | `approved_pdp_sp_count` | usize | 2 | Number of those providers to approve in Warm Storage |
 | `endorsed_pdp_sp_count` | usize | 1 | Number of approved providers to endorse |
+| `lotus_build_type` | string | `"2k"` | Lotus build, `"2k"` or `"debug"`; see [Lotus build type](#lotus-build-type) |
 
 Provider counts must satisfy
 `0 ≤ endorsed_pdp_sp_count ≤ approved_pdp_sp_count ≤ active_pdp_sp_count ≤ 5`.
 If `approved_pdp_sp_count = 0`, set `endorsed_pdp_sp_count = 0` as well.
 Use a nonempty [port range](networking.md#port-management) with enough available ports for
 the services configured.
+
+#### Lotus Build Type
+
+`lotus_build_type` selects the Lotus `make` target used by
+[`foc-devnet build lotus`](cli.md#build). With `"2k"`, lotus-miner computes a real
+winning PoSt for every block, which can occupy several CPU cores on slower machines.
+`"debug"` builds the same devnet network, but lotus-miner submits a placeholder
+winning PoSt and Lotus accepts only placeholders, so block production uses almost
+no CPU. Window PoSt and PDP proofs are unaffected, and Curio is always built for 2k.
+
+Set it during initialization with `foc-devnet init --lotus-build-type debug`, or
+edit `config.toml` later. After changing the value, run `foc-devnet build lotus` and then
+[`foc-devnet start`](cli.md#start). With `"debug"`, Lotus logs an expected
+`[INSECURE-POST-VALIDATION]` warning at startup.
 
 ### How Defaults Work
 

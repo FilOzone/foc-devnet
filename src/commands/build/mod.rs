@@ -7,7 +7,7 @@ pub mod exec;
 pub mod logging;
 pub mod repository;
 
-use crate::config::Config;
+use crate::config::{Config, LotusBuildType};
 use crate::paths::foc_devnet_bin;
 use repository::prepare_repository;
 use std::fs;
@@ -41,6 +41,7 @@ pub fn build_project(project: &Project, config: &Config) -> Result<(), Box<dyn s
         repo_path.to_str().ok_or("Invalid repository path")?,
         output_dir.to_str().ok_or("Invalid output directory path")?,
         project,
+        config.lotus_build_type,
     )?;
 
     info!(
@@ -72,6 +73,7 @@ fn build_in_container(
     source_dir: &str,
     output_dir: &str,
     project: &Project,
+    lotus_build_type: LotusBuildType,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dockerfile_dir = "docker"; // Assuming docker/Dockerfile exists
 
@@ -79,7 +81,13 @@ fn build_in_container(
     let image_tag = build_builder_image(dockerfile_dir)?;
 
     // Run the build in container
-    run_build_in_container(source_dir, output_dir, project, &image_tag)?;
+    run_build_in_container(
+        source_dir,
+        output_dir,
+        project,
+        lotus_build_type,
+        &image_tag,
+    )?;
 
     Ok(())
 }

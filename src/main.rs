@@ -4,6 +4,7 @@
 
 use clap::Parser;
 use foc_devnet::cli::{Cli, Commands};
+use foc_devnet::commands::init::InitOptions;
 use foc_devnet::logger::init_logging;
 use foc_devnet::poison;
 use foc_devnet::run_id::generate_run_id;
@@ -28,20 +29,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Init {
             curio,
             lotus,
+            lotus_build_type,
             filecoin_services,
             pdp,
             proof_params_dir,
             rand,
             no_docker_build,
-        } => main_app::command_handlers::handle_init(
-            curio,
-            lotus,
-            filecoin_services,
-            pdp,
+        } => main_app::command_handlers::handle_init(InitOptions {
+            curio_location: curio,
+            lotus_location: lotus,
+            lotus_build_type,
+            filecoin_services_location: filecoin_services,
+            pdp_location: pdp,
             proof_params_dir,
-            rand,
+            use_random_mnemonic: rand,
             no_docker_build,
-        ),
+        }),
         Commands::Build { build_command } => {
             main_app::command_handlers::handle_build(build_command)
         }

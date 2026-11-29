@@ -1,6 +1,8 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
+use crate::config::LotusBuildType;
+
 /// CLI structure for foc-devnet
 #[derive(Parser)]
 #[command(name = "foc-devnet")]
@@ -48,6 +50,9 @@ pub enum Commands {
         /// 'local:/path/to/lotus'.
         #[arg(long)]
         lotus: Option<String>,
+        /// Lotus build type to set in config.toml. 'debug' skips winning PoSt computation.
+        #[arg(long, value_enum)]
+        lotus_build_type: Option<LotusBuildType>,
         /// Filecoin Services source location.
         /// Latest tag: 'latesttag' (newest), 'latesttag:<selector>' (e.g. 'latesttag:v*'),
         /// 'latesttag:<url>:<selector>' (custom repo). Resolved once at init.

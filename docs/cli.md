@@ -38,7 +38,7 @@ Docker images. It does not build the Lotus or Curio binaries.
 
 Use a fresh base directory or run [`stop`](#stop) followed by [`clean`](#clean)
 before reinitializing. If `config.toml` already exists, `init` reuses it and
-applies any explicit source overrides.
+applies any explicit source or Lotus build type overrides.
 
 ```bash
 foc-devnet init [OPTIONS]
@@ -47,6 +47,7 @@ foc-devnet init [OPTIONS]
 **Options:**
 - `--curio <SOURCE>` - Curio source location
 - `--lotus <SOURCE>` - Lotus source location
+- `--lotus-build-type <2k|debug>` — Set the [Lotus build type](configuration.md#lotus-build-type) in `config.toml`
 - `--filecoin-services <SOURCE>` - Filecoin Services source location
 - `--pdp <SOURCE>` — Override the PDP source. If `pdp` is not set in the saved configuration and no override is supplied, use the PDP submodule bundled with Filecoin Services.
 - `--proof-params-dir <PATH>` — Stage proof parameters from a local directory.
@@ -76,7 +77,7 @@ foc-devnet init --lotus local:/home/user/lotus
 ### `build`
 Builds Lotus (including `lotus-miner`) or Curio binaries in Docker. Run both
 after [`init`](#init); output binaries are placed in `bin/` under the base
-directory.
+directory. Lotus uses the configured [build type](configuration.md#lotus-build-type).
 
 ```bash
 foc-devnet build lotus
