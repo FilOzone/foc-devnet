@@ -2,6 +2,7 @@
 //!
 //! This module handles Docker image building and container execution for project builds.
 
+use crate::config::LotusBuildType;
 use crate::docker::push_bind_mount;
 use crate::docker::{
     build::build_docker_image,
@@ -131,6 +132,7 @@ pub fn setup_docker_run_args(
 /// Set up the build script for the specific project.
 pub fn setup_build_script(
     project: &Project,
+    lotus_build_type: LotusBuildType,
     container_source_dir: &str,
     container_output_dir: &str,
 ) -> String {
@@ -138,18 +140,43 @@ pub fn setup_build_script(
         Project::Lotus => format!(
             r#"git config --global --add safe.directory {} && \
                 cd {} && \
-                make clean 2k && \
+                make clean {} && \
                 cp lotus lotus-miner lotus-shed lotus-seed {}"#,
-            container_source_dir, container_source_dir, container_output_dir
+            container_source_dir,
+            container_source_dir,
+            lotus_build_type.make_target(),
+            container_output_dir
         ),
         Project::Curio => format!(
             // FFI_USE_OPENCL=1: curio main requires CUDA or OpenCL for libfilecoin;
             // the builder image ships OpenCL, and this flag also skips the supraseal dep.
+            // Always 2k: Curio ignores chain nodes whose network name differs from its
+            // build type, and the devnet genesis is "2k".
             r#"git config --global --add safe.directory {} && \
                 cd {} && \
                 make FFI_USE_OPENCL=1 clean 2k pdptool && \
                 cp curio sptool pdptool {}"#,
             container_source_dir, container_source_dir, container_output_dir
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn script(project: &Project, lotus_build_type: LotusBuildType) -> String {
+        setup_build_script(project, lotus_build_type, "/src", "/out")
+    }
+
+    #[test]
+    fn build_script_applies_lotus_build_type_to_lotus_only() {
+        assert!(script(&Project::Lotus, LotusBuildType::TwoK).contains("make clean 2k &&"));
+        assert!(script(&Project::Lotus, LotusBuildType::Debug).contains("make clean debug &&"));
+
+        for lotus_build_type in [LotusBuildType::TwoK, LotusBuildType::Debug] {
+            assert!(script(&Project::Curio, lotus_build_type)
+                .contains("make FFI_USE_OPENCL=1 clean 2k pdptool"));
+        }
     }
 }
