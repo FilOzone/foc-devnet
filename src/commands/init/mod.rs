@@ -19,10 +19,13 @@ pub mod repositories;
 
 use tracing::info;
 
+use crate::config::LotusBuildType;
+
 /// Options for environment initialization
 pub struct InitOptions {
     pub curio_location: Option<String>,
     pub lotus_location: Option<String>,
+    pub lotus_build_type: Option<LotusBuildType>,
     pub filecoin_services_location: Option<String>,
     pub pdp_location: Option<String>,
     pub proof_params_dir: Option<String>,
@@ -47,6 +50,7 @@ pub fn init_environment(options: InitOptions) -> Result<(), Box<dyn std::error::
     config::generate_default_config(
         options.curio_location.clone(),
         options.lotus_location.clone(),
+        options.lotus_build_type,
         options.filecoin_services_location.clone(),
         options.pdp_location.clone(),
     )?;
