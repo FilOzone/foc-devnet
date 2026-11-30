@@ -62,6 +62,8 @@ The export's `provider_id` is the one-based instance index. To look up the
 actual on-chain ID for instance `N`, use `pdp_sps/N.provider_id.json` in the
 run directory.
 
+To monitor logs across Curio instances, use [`foc-devnet logs -f`](cli.md#logs).
+
 ### Querying the Databases
 
 Each provider has its own Postgres and Scylla containers. Postgres uses `curio`

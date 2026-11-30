@@ -99,9 +99,11 @@ base directory first.
 ### Container won't start
 Start with the failed command's output or `setup.log`. Early failures can
 happen before `state/latest` is updated or before `post_start_status.log`
-and container log snapshots are written. For an existing container, find
-its name with `docker ps -a` and inspect it with `docker logs`. Docker
-cannot show live logs for a removed container.
+and container log snapshots are written. Use [`foc-devnet logs`](cli.md#logs)
+for combined logs from the current run. To inspect a specific container,
+find its name with `docker ps -a` and use `docker logs`. If the container
+was removed during startup cleanup, look for its log snapshot under
+`run/<run-id>/logs/` in the [base directory](lifecycle.md#directory-structure).
 
 ### Build failures
 Check available disk space (`df -h`), Docker usage (`docker system df`), and

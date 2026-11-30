@@ -128,6 +128,24 @@ foc-devnet status
 Use it to inspect the recorded run, container states, and published ports.
 The builder is not a persistent service, so it need not appear as running.
 
+### `logs`
+Shows combined Docker logs for the current foc-devnet run. By default,
+prints available logs in timestamp order. If a container's logs cannot be
+read, it prints the other containers' logs and exits with an error.
+
+```bash
+foc-devnet logs [OPTIONS]
+```
+
+- `--follow`, `-f` — Follow logs from containers present when the command starts.
+- `--tail <LINES>` — Start with this many lines per container (default: 100,
+  requires `--follow`).
+
+```bash
+foc-devnet logs
+foc-devnet logs -f --tail 50
+```
+
 ### `version`
 Shows version information.
 

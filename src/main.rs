@@ -18,10 +18,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let run_id = generate_run_id()?;
     init_logging(&run_id)?;
 
-    // Check for poison file and attempt recovery
-    poison::check_and_recover_poison()?;
+    // Logs can be inspected while another command is still running.
+    let manages_poison = !matches!(&cli.command, Commands::Logs { .. });
+    if manages_poison {
+        poison::check_and_recover_poison()?;
+    }
 
-    // Execute the command with poison file protection
     let result = match cli.command {
         Commands::Start { parallel } => main_app::command_handlers::handle_start(parallel, run_id),
         Commands::Stop => main_app::command_handlers::handle_stop(),
@@ -49,16 +51,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             main_app::command_handlers::handle_build(build_command)
         }
         Commands::Status => main_app::command_handlers::handle_status(),
+        Commands::Logs { follow, tail } => main_app::command_handlers::handle_logs(follow, tail),
         Commands::Version { notty } => main_app::version::handle_version(notty),
     };
 
-    // Handle the result
-    match result {
-        Ok(_) => {
-            // Remove poison file on successful completion
-            poison::remove_poison()?;
-            Ok(())
-        }
-        Err(e) => Err(e),
+    if manages_poison && result.is_ok() {
+        poison::remove_poison()?;
     }
+    result
 }
