@@ -64,14 +64,20 @@ fn is_current_run_container_name(container_name: &str, current_run_prefix: &str)
 
 fn print_sorted_logs(containers: Vec<ContainerInfo>) -> Result<(), Box<dyn Error>> {
     let mut entries = Vec::new();
+    let mut failed_count = 0;
 
     for (container_index, container) in containers.iter().enumerate() {
-        let output = docker_command(&["logs", "--timestamps", &container.name]).map_err(|e| {
-            format!(
-                "Failed to get logs for container '{}': {}",
-                container.name, e
-            )
-        })?;
+        let output = match docker_command(&["logs", "--timestamps", &container.name]) {
+            Ok(output) => output,
+            Err(error) => {
+                eprintln!(
+                    "Failed to get logs for container '{}': {error}",
+                    container.name
+                );
+                failed_count += 1;
+                continue;
+            }
+        };
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
 
@@ -89,6 +95,10 @@ fn print_sorted_logs(containers: Vec<ContainerInfo>) -> Result<(), Box<dyn Error
             "{} {} | {}",
             entry.timestamp_text, entry.container_name, entry.message
         );
+    }
+
+    if failed_count > 0 {
+        return Err(format!("Failed to get logs for {failed_count} container(s)").into());
     }
 
     Ok(())
@@ -151,6 +161,7 @@ fn sort_log_entries(entries: &mut [LogEntry]) {
 
 fn follow_logs(containers: Vec<ContainerInfo>, tail: usize) -> Result<(), Box<dyn Error>> {
     let mut children = Vec::new();
+    let mut log_readers = Vec::new();
     let tail_arg = tail.to_string();
 
     for container in containers {
@@ -175,12 +186,16 @@ fn follow_logs(containers: Vec<ContainerInfo>, tail: usize) -> Result<(), Box<dy
 
         if let Some(stdout) = child.stdout.take() {
             let container_name = container.name.clone();
-            thread::spawn(move || stream_prefixed_lines(container_name, stdout));
+            log_readers.push(thread::spawn(move || {
+                stream_prefixed_lines(container_name, stdout);
+            }));
         }
 
         if let Some(stderr) = child.stderr.take() {
             let container_name = container.name.clone();
-            thread::spawn(move || stream_prefixed_lines(container_name, stderr));
+            log_readers.push(thread::spawn(move || {
+                stream_prefixed_lines(container_name, stderr);
+            }));
         }
 
         children.push(child);
@@ -196,11 +211,20 @@ fn follow_logs(containers: Vec<ContainerInfo>, tail: usize) -> Result<(), Box<dy
         }
 
         if running_count == 0 {
-            return Ok(());
+            break;
         }
 
         thread::sleep(Duration::from_millis(250));
     }
+
+    // Exited children can still have unread output in their pipes.
+    let mut result = Ok(());
+    for reader in log_readers {
+        if reader.join().is_err() {
+            result = Err("A Docker log reader thread panicked".into());
+        }
+    }
+    result
 }
 
 fn stream_prefixed_lines<R>(container_name: String, reader: R)
