@@ -8,10 +8,10 @@ If the executable is not on your `PATH`, use `cargo run --` in place of
 
 ### `clean`
 Removes the contents of the selected [base directory](configuration.md#foc_devnet_basedir),
-including builds, keys, cached proof parameters, run data, and logs. It keeps
-the directory itself and preserves `config.toml` by default. **Run
-[`stop`](#stop) first**: `clean` deletes local state but does not stop
-containers or remove Docker networks.
+including builds, keys, run data, and logs. It keeps the directory itself and
+preserves `config.toml` by default. The shared proof parameter cache survives
+cleanup. **Run [`stop`](#stop) first.** `clean` deletes local state but does not
+stop containers or remove Docker networks.
 
 ```bash
 foc-devnet clean [OPTIONS]
@@ -50,7 +50,7 @@ foc-devnet init [OPTIONS]
 - `--lotus-build-type <2k|debug>` — Set the [Lotus build type](configuration.md#lotus-build-type) in `config.toml`
 - `--filecoin-services <SOURCE>` - Filecoin Services source location
 - `--pdp <SOURCE>` — Override the PDP source. If `pdp` is not set in the saved configuration and no override is supplied, use the PDP submodule bundled with Filecoin Services.
-- `--proof-params-dir <PATH>` — Stage proof parameters from a local directory.
+- `--proof-params-dir <PATH>` — Copy local proof parameters into the [shared cache](lifecycle.md#directory-structure), replacing files with the same names.
 - `--rand` — Generate a random mnemonic instead of the deterministic test mnemonic.
 - `--no-docker-build` — Skip artifact staging (including `--proof-params-dir`) and Docker image builds. Use only when the required images are already available.
 

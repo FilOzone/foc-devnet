@@ -92,7 +92,7 @@ during cleanup.
 ├── bin/                             # Compiled binaries
 ├── code/                            # Dependency checkouts or local source symlinks
 ├── docker/volumes/
-│   ├── cache/                       # Shared proof parameters
+│   ├── cache/                       # Shared build caches
 │   └── run-specific/<run-id>/       # Data for one run
 │       ├── genesis/
 │       ├── lotus-data/               # Includes the Lotus API token
@@ -114,6 +114,12 @@ during cleanup.
 │   └── latest                       # Symlink to latest recorded run directory
 └── tmp/
 ```
+
+Proof parameters use the shared cache at `/var/tmp/filecoin-proof-parameters`.
+Reusing the cache requires read access. Downloads, repairs, and imports require
+write access. To migrate an older cache, copy missing files from
+`<base-dir>/docker/volumes/cache/filecoin-proof-parameters/` into the shared
+cache before running [`clean`](cli.md#clean).
 
 `genesis/` contains generated files for inspection. There is no custom-genesis
 CLI or configuration option, and startup does not pause for template edits.
