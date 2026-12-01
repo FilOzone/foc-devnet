@@ -59,7 +59,7 @@ jobs:
 
     # Free up disk space on GitHub Actions runner to avoid "no space left" errors
     - name: "EXEC: {Free up disk space}, independent"
-      uses: endersonmenezes/free-disk-space@8b8cd4e2277836962939a8f3b4ea0ee4bc006156 # v4
+      uses: endersonmenezes/free-disk-space@24d3e2af1fe79ccdde8844605337a8835e20d012 # v4
       with:
         remove_android: true
         remove_dotnet: true
@@ -74,7 +74,7 @@ jobs:
 
     # Setup Rust toolchain and restore cached dependencies
     - name: "EXEC: {Setup Rust toolchain}, independent"
-      uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+      uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
 
     # CACHE-RUST: Rust dependencies and build artifacts
     # These are keyed on the Cargo.lock file to ensure cache validity
@@ -535,7 +535,7 @@ jobs:
     - name: "EXEC: {Create or update issue}"
       id: issue_report
       if: always() && steps.should_file.outputs.file == 'true' && inputs.enable_reporting
-      uses: actions/github-script@v8
+      uses: actions/github-script@v9
       env:
         ISSUE_TITLE: ${{ inputs.issue_title }}
         ISSUE_LABEL: ${{ inputs.issue_label }}
