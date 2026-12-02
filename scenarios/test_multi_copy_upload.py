@@ -11,6 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 from urllib.error import URLError
+from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -318,17 +319,22 @@ def run():
             )
             return
 
+        piece_path_suffixes = (f"/piece/{piece_cid}", f"/public/{piece_cid}")
         root_retrieval_urls = []
         for url in piece_retrieval_urls:
-            if "/piece/" not in url or piece_cid not in url:
+            piece_url = urlsplit(url)
+            if not piece_url.path.endswith(piece_path_suffixes):
                 fail(
-                    "Retrieval URL does not match the expected "
-                    "/piece/<piece_cid> shape; cannot rewrite to /ipfs/<root_cid>: "
+                    "Retrieval URL does not match /piece/<piece_cid> or "
+                    "/public/<piece_cid>; cannot rewrite to /ipfs/<root_cid>: "
                     f"url={url} piece_cid={piece_cid}"
                 )
                 return
+            service_path, _, _ = piece_url.path.rsplit("/", 2)
             root_retrieval_urls.append(
-                url.replace("/piece/", "/ipfs/").replace(piece_cid, root_cid)
+                piece_url._replace(
+                    path=f"{service_path}/ipfs/{root_cid}", query="", fragment=""
+                ).geturl()
             )
 
         for i, url in enumerate(root_retrieval_urls, start=1):
