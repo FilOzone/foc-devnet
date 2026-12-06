@@ -27,11 +27,11 @@ tag = "v1.39.1"
 
 [curio.GitTag]
 url = "https://github.com/filecoin-project/curio.git"
-tag = "v1.29.2"
+tag = "v1.29.3"
 
 [filecoin_services.GitTag]
 url = "https://github.com/FilOzone/filecoin-services.git"
-tag = "v1.5.0"
+tag = "v1.6.0"
 
 [multicall3.GitTag]
 url = "https://github.com/mds1/multicall3.git"
@@ -82,9 +82,11 @@ edit `config.toml` later. After changing the value, run `foc-devnet build lotus`
 
 ### How Defaults Work
 
-`init` writes [`Config::default()`](../src/config.rs) when no configuration file
-exists. An upgrade does not replace existing settings. To regenerate the
-configuration, back it up, run [`foc-devnet stop`](cli.md#stop), and
+Dependency defaults are defined in [`dependencies.toml`](../dependencies.toml)
+and embedded into the binary at build time. `init` writes
+[`Config::default()`](../src/config.rs), including those embedded defaults, when
+no configuration file exists. An upgrade does not replace existing settings. To
+regenerate the configuration, back it up, run [`foc-devnet stop`](cli.md#stop), and
 [check that no devnet services remain](cli.md#clean). Then run:
 
 ```bash
@@ -140,7 +142,8 @@ Sources are selected through [`init`](cli.md#init) and recorded in
 
 ### Dependent Version Strategy
 
-Default versions for these repositories are defined in code (see [`src/config.rs`](../src/config.rs) `Config::default()`).
+Default versions for these repositories are defined in
+[`dependencies.toml`](../dependencies.toml).
 
 Use a tag or commit to pin a checkout; a branch can move. `latesttag` resolves
 to a specific tag during `init` and is saved as `GitTag`, so an ordinary re-init

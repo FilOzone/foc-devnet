@@ -24,7 +24,7 @@ python3 scenarios/test_basic_balances.py
 
 By default, the suite reads `state/latest/devnet-info.json`. To select an
 export explicitly, set both `DEVNET_INFO` (Python checks) and `DEVNET_INFO_PATH`
-(Synapse and the [pinned filecoin-pin version](../ci/dependency-profiles.json))
+(Synapse and the [pinned filecoin-pin version](../dependencies.toml))
 to the same file. The services for that run must still be running.
 
 The suite writes `~/.foc-devnet/state/latest/scenario_report.md` by default,
