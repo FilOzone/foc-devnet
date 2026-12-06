@@ -31,15 +31,7 @@ pub fn handle_clean(all: bool, images: bool) -> Result<(), Box<dyn std::error::E
 }
 
 /// Execute the init command
-pub fn handle_init(
-    curio: Option<String>,
-    lotus: Option<String>,
-    filecoin_services: Option<String>,
-    pdp: Option<String>,
-    proof_params_dir: Option<String>,
-    rand: bool,
-    no_docker_build: bool,
-) -> Result<(), Box<dyn std::error::Error>> {
+pub fn handle_init(options: InitOptions) -> Result<(), Box<dyn std::error::Error>> {
     // Check before poison creation, which creates state/ as a side effect
     if !commands::is_clean_for_init()? {
         return Err(
@@ -49,15 +41,7 @@ pub fn handle_init(
         );
     }
     poison::create_poison("Init")?;
-    commands::init_environment(InitOptions {
-        curio_location: curio,
-        lotus_location: lotus,
-        filecoin_services_location: filecoin_services,
-        pdp_location: pdp,
-        proof_params_dir,
-        use_random_mnemonic: rand,
-        no_docker_build,
-    })
+    commands::init_environment(options)
 }
 
 /// Execute the build command
@@ -81,4 +65,10 @@ pub fn handle_build(build_command: BuildCommands) -> Result<(), Box<dyn std::err
 pub fn handle_status() -> Result<(), Box<dyn std::error::Error>> {
     // Status is read-only, no poison protection needed
     commands::status()
+}
+
+/// Execute the logs command
+pub fn handle_logs(follow: bool, tail: Option<usize>) -> Result<(), Box<dyn std::error::Error>> {
+    // Logs is read-only, no poison protection needed
+    commands::logs(follow, tail)
 }

@@ -1,25 +1,27 @@
 //! Configuration generation utilities for foc-devnet initialization.
 //!
 //! This module handles the generation of default configuration files
-//! and application of location overrides.
+//! and application of CLI overrides.
 
 use std::fs;
 use tracing::info;
 
-use crate::config::{default_dependency_repository, Config, Location};
+use crate::config::{default_dependency_repository, Config, Location, LotusBuildType};
 use crate::paths::foc_devnet_config;
 
 /// Generate default configuration file if it doesn't exist.
 ///
 /// If a config.toml already exists (e.g. preserved across `clean`), it is
-/// reused as-is with any CLI location overrides applied on top. Otherwise a
+/// reused as-is with any CLI overrides applied on top. Otherwise a
 /// fresh default config is created.
 ///
-/// Location overrides can be provided for Curio, Lotus, and Filecoin Services.
+/// Overrides can be provided for the Curio, Lotus, Filecoin Services, and PDP
+/// locations, and for the Lotus build type.
 ///
 /// # Arguments
 /// * `curio_location` - Optional override for Curio repository location
 /// * `lotus_location` - Optional override for Lotus repository location
+/// * `lotus_build_type` - Optional override for the Lotus build type
 /// * `filecoin_services_location` - Optional override for Filecoin Services repository location
 /// * `pdp_location` - Optional override for PDP repository location
 ///
@@ -28,6 +30,7 @@ use crate::paths::foc_devnet_config;
 pub fn generate_default_config(
     curio_location: Option<String>,
     lotus_location: Option<String>,
+    lotus_build_type: Option<LotusBuildType>,
     filecoin_services_location: Option<String>,
     pdp_location: Option<String>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -35,9 +38,10 @@ pub fn generate_default_config(
 
     if config_path.exists() {
         info!("Reusing existing config: {}", config_path.display());
-        // Apply any CLI location overrides to the existing config
+        // Apply any CLI overrides to the existing config
         if curio_location.is_some()
             || lotus_location.is_some()
+            || lotus_build_type.is_some()
             || filecoin_services_location.is_some()
             || pdp_location.is_some()
         {
@@ -48,13 +52,14 @@ pub fn generate_default_config(
                 &mut config,
                 curio_location,
                 lotus_location,
+                lotus_build_type,
                 filecoin_services_location,
                 pdp_location,
             )?;
             let updated = toml::to_string(&config)
                 .map_err(|e| format!("Failed to serialize config: {}", e))?;
             fs::write(&config_path, updated)?;
-            info!("Applied location overrides to existing config");
+            info!("Applied CLI overrides to existing config");
         }
         return Ok(());
     }
@@ -64,11 +69,12 @@ pub fn generate_default_config(
     // Start with default config
     let mut config = Config::default();
 
-    // Apply location overrides
+    // Apply CLI overrides
     apply_overrides(
         &mut config,
         curio_location,
         lotus_location,
+        lotus_build_type,
         filecoin_services_location,
         pdp_location,
     )?;
@@ -82,11 +88,12 @@ pub fn generate_default_config(
     Ok(())
 }
 
-/// Apply location overrides to a config.
+/// Apply CLI overrides to a config.
 fn apply_overrides(
     config: &mut Config,
     curio_location: Option<String>,
     lotus_location: Option<String>,
+    lotus_build_type: Option<LotusBuildType>,
     filecoin_services_location: Option<String>,
     pdp_location: Option<String>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -95,6 +102,9 @@ fn apply_overrides(
         lotus_location,
         &default_dependency_repository("lotus"),
     )?;
+    if let Some(lotus_build_type) = lotus_build_type {
+        config.lotus_build_type = lotus_build_type;
+    }
     apply_location_override(
         &mut config.curio,
         curio_location,
@@ -153,8 +163,25 @@ pub fn apply_location_override(
 
 #[cfg(test)]
 mod tests {
-    use super::apply_location_override;
-    use crate::config::{default_dependency_repository, Location};
+    use super::*;
+    use crate::paths::TestHome;
+
+    fn saved_lotus_build_type() -> LotusBuildType {
+        let content = fs::read_to_string(foc_devnet_config()).unwrap();
+        toml::from_str::<Config>(&content).unwrap().lotus_build_type
+    }
+
+    #[test]
+    fn lotus_build_type_override_applies_to_new_and_existing_config() {
+        let home = tempfile::TempDir::new().unwrap();
+        let _home = TestHome::new(home.path());
+
+        generate_default_config(None, None, Some(LotusBuildType::Debug), None, None).unwrap();
+        assert_eq!(saved_lotus_build_type(), LotusBuildType::Debug);
+
+        generate_default_config(None, None, Some(LotusBuildType::TwoK), None, None).unwrap();
+        assert_eq!(saved_lotus_build_type(), LotusBuildType::TwoK);
+    }
 
     #[test]
     fn override_uses_manifest_repository_for_local_source_defaults() {

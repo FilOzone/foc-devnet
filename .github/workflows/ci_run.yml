@@ -30,6 +30,11 @@ on:
         required: false
         type: boolean
         default: true
+      notify_slack:
+        description: 'Send Slack notifications for posted issue reports'
+        required: false
+        type: boolean
+        default: false
       issue_label:
         description: 'Label applied to the filed GitHub issue'
         required: false
@@ -43,7 +48,7 @@ on:
 
 jobs:
   foc-start-test:
-    runs-on: ["self-hosted", "linux", "x64", "4xlarge+disk"]
+    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.name }}/env=production/cpu=8/ram=16/family=c6i+c6a+c7i+c7a/image=ubuntu24-full-x64/volume=128gb:gp3
     timeout-minutes: 100
     permissions:
       contents: read
@@ -54,7 +59,7 @@ jobs:
 
     # Free up disk space on GitHub Actions runner to avoid "no space left" errors
     - name: "EXEC: {Free up disk space}, independent"
-      uses: endersonmenezes/free-disk-space@2a22f8c59cae9cddae7194b33e6b92d023b2b4b8 # v4
+      uses: endersonmenezes/free-disk-space@24d3e2af1fe79ccdde8844605337a8835e20d012 # v4
       with:
         remove_android: true
         remove_dotnet: true
@@ -65,11 +70,10 @@ jobs:
         remove_packages_one_command: true
         remove_folders: "/usr/share/swift /usr/share/miniconda /usr/share/az* /usr/local/lib/node_modules /usr/local/share/chromium /usr/local/share/powershell /usr/local/julia /usr/local/aws-cli /usr/local/aws-sam-cli /usr/share/gradle"
         rm_cmd: "rmz"
-        rmz_version: "3.1.1"
 
     # Setup Rust toolchain and restore cached dependencies
     - name: "EXEC: {Setup Rust toolchain}, independent"
-      uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+      uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
 
     # CACHE-RUST: Rust dependencies and build artifacts
     # These are keyed on the Cargo.lock file to ensure cache validity
@@ -124,7 +128,7 @@ jobs:
 
     # Dependency profile resolution queries Git refs and npm release metadata.
     - name: "EXEC: {Setup Node.js}, independent"
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: '24.x'
         check-latest: true
@@ -286,12 +290,12 @@ jobs:
     # Download and extract Filecoin proof parameters from S3
     - name: "EXEC: {Download proof parameters from S3}, independent"
       run: |
-        mkdir -p ~/.foc-devnet/docker/volumes/cache/filecoin-proof-parameters/
+        mkdir -p /var/tmp/filecoin-proof-parameters/
         curl -L https://fil-proof-params-2k-cache.s3.us-east-2.amazonaws.com/filecoin-proof-params-2k.tar -o /tmp/filecoin-proof-params-2k.tar
-        tar -xf /tmp/filecoin-proof-params-2k.tar -C ~/.foc-devnet/docker/volumes/cache/filecoin-proof-parameters/
+        tar -xf /tmp/filecoin-proof-params-2k.tar -C /var/tmp/filecoin-proof-parameters/
         rm /tmp/filecoin-proof-params-2k.tar
-        ls -lath ~/.foc-devnet/docker/volumes/cache/filecoin-proof-parameters/
-        PROOF_PARAMS_HASH=$(find ~/.foc-devnet/docker/volumes/cache/filecoin-proof-parameters -type f -exec sha256sum {} \; | cut -d' ' -f1 | sort | sha256sum | cut -d' ' -f1)
+        ls -lath /var/tmp/filecoin-proof-parameters/
+        PROOF_PARAMS_HASH=$(find /var/tmp/filecoin-proof-parameters -type f -exec sha256sum {} \; | cut -d' ' -f1 | sort | sha256sum | cut -d' ' -f1)
         echo "Downloaded proof parameters with hash: $PROOF_PARAMS_HASH"
 
     # Verify cluster is running correctly
@@ -446,6 +450,11 @@ jobs:
             ./foc-devnet version 2>&1 || echo "version command failed"
             echo '```'
             echo ""
+            echo "## Devnet status"
+            echo '```'
+            ./foc-devnet status 2>&1 || echo "status command failed"
+            echo '```'
+            echo ""
             echo "## Resolved dependencies"
             if [ -f "$CI_DEPENDENCY_METADATA" ]; then
               echo '```json'
@@ -455,6 +464,18 @@ jobs:
               echo "Dependency metadata is unavailable."
             fi
           } > "$REPORT"
+        fi
+
+    # Publish the scenario report into the GitHub Actions job summary so it is
+    # visible directly from the run's Summary view.
+    - name: "EXEC: {Publish scenario report to workflow summary}"
+      if: always()
+      run: |
+        REPORT="$HOME/.foc-devnet/state/latest/scenario_report.md"
+        if [ -f "$REPORT" ]; then
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "No scenario report available for **${{ inputs.name }}** strategy." >> "$GITHUB_STEP_SUMMARY"
         fi
 
     # Upload scenario report as artifact (name includes run name to avoid collisions in matrix)
@@ -511,21 +532,60 @@ jobs:
 
     # Create or update a GitHub issue with the scenario report
     - name: "EXEC: {Create or update issue}"
+      id: issue_report
       if: always() && steps.should_file.outputs.file == 'true' && inputs.enable_reporting
-      uses: ipdxco/create-or-update-issue@v1
-      with:
-        # We're not using `github.token` here because it won't trigger other workflows like `add-issues-to-project`.
-        # Instead, we use a PAT to trigger other workflows.
-        # This PAT has permissions to open/update issues, which is why it was used.
-        # Alternatively, we could create a more narrowly scoped PAT, but this would be another PAT to setup/manage.
-        GITHUB_TOKEN: ${{ secrets.FILOZZY_RELEASE_PLEASE_PAT }}
-        title: ${{ inputs.issue_title }}
-        body: |
+      uses: actions/github-script@v9
+      env:
+        ISSUE_TITLE: ${{ inputs.issue_title }}
+        ISSUE_LABEL: ${{ inputs.issue_label }}
+        REPORT_BODY: |
           The **${{ inputs.name }}** scenarios run **${{ steps.should_file.outputs.passed == 'true' && 'passed ✅' || 'failed ❌' }}**.
           See [the workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for details.
 
           ${{ steps.report.outputs.content }}
-        label: ${{ inputs.issue_label }}
+      with:
+        # Preserve the PAT so issue creation still triggers project-board workflows.
+        github-token: ${{ secrets.FILOZZY_RELEASE_PLEASE_PAT }}
+        result-encoding: string
+        script: |
+          const repo = context.repo;
+          const { data: issues } = await github.rest.issues.listForRepo({
+            ...repo, state: 'open', labels: process.env.ISSUE_LABEL,
+            sort: 'created', direction: 'desc',
+          });
+          const body = process.env.REPORT_BODY;
+          const { data: report } = issues.length
+            ? await github.rest.issues.createComment({
+                ...repo, issue_number: issues[0].number, body,
+              })
+            : await github.rest.issues.create({
+                ...repo, title: process.env.ISSUE_TITLE,
+                labels: [process.env.ISSUE_LABEL], body,
+              });
+          return report.html_url;
+
+    # Slack follows the issue reporting decision, including skip-on-pass.
+    # Set SLACK_WEBHOOK_URL to the full incoming webhook URL in repository
+    # Settings → Secrets and variables → Actions. Never commit the URL.
+    - name: "EXEC: {Notify Slack of scenario report}"
+      if: always() && inputs.notify_slack && steps.issue_report.outcome == 'success'
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        REPORT_URL: ${{ steps.issue_report.outputs.result }}
+        PROFILE: ${{ inputs.name }}
+        PASSED: ${{ steps.should_file.outputs.passed }}
+      run: |
+        if [ -z "$SLACK_WEBHOOK_URL" ]; then
+          echo "::error::Set the SLACK_WEBHOOK_URL Actions secret to enable scenario report notifications."
+          exit 1
+        fi
+        STATUS="failed"
+        if [ "$PASSED" = "true" ]; then STATUS="passed"; fi
+        jq -n --arg text "CI scenarios (${PROFILE}) ${STATUS}: ${REPORT_URL}" \
+          '{text: $text}' |
+          curl --fail --silent --show-error --output /dev/null \
+            --header 'Content-Type: application/json' \
+            --data-binary @- "$SLACK_WEBHOOK_URL"
 
     # Clean shutdown (always runs to avoid leaving containers behind)
     - name: "EXEC: {Stop cluster}, independent"

@@ -262,6 +262,33 @@ impl Location {
     }
 }
 
+/// Lotus build type, selecting the Lotus `make` target used by `foc-devnet build lotus`.
+///
+/// `Debug` uses the same devnet network parameters as `TwoK`, but lotus-miner
+/// submits a placeholder winning PoSt and Lotus accepts only placeholders, so all
+/// Lotus nodes of one devnet must share a build type. Window PoSt is still computed
+/// and verified.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
+pub enum LotusBuildType {
+    #[default]
+    #[serde(rename = "2k")]
+    #[value(name = "2k")]
+    TwoK,
+    #[serde(rename = "debug")]
+    #[value(name = "debug")]
+    Debug,
+}
+
+impl LotusBuildType {
+    /// Lotus Makefile target that builds all devnet binaries for this build type.
+    pub fn make_target(self) -> &'static str {
+        match self {
+            LotusBuildType::TwoK => "2k",
+            LotusBuildType::Debug => "debug",
+        }
+    }
+}
+
 /// Main configuration structure for the foc-devnet application.
 ///
 /// This struct contains all the settings needed to configure and run a local
@@ -291,6 +318,12 @@ pub struct Config {
     /// See [`Location`] for available options.
     pub lotus: Location,
 
+    /// Build type for the Lotus binaries. See [`LotusBuildType`].
+    ///
+    /// Default: 2k
+    #[serde(default)]
+    pub lotus_build_type: LotusBuildType,
+
     /// Location specification for the curio executable.
     ///
     /// Defines how to obtain and run the curio executable.
@@ -300,7 +333,7 @@ pub struct Config {
     /// Location specification for the filecoin-services repository.
     ///
     /// Defines how to obtain the filecoin-services code, which contains
-    /// the FOC (Filecoin Onchain Contracts) deployment scripts needed by Curio.
+    /// the FOC (Filecoin Onchain Cloud) deployment scripts needed by Curio.
     /// See [`Location`] for available options.
     pub filecoin_services: Location,
 
@@ -325,7 +358,7 @@ pub struct Config {
     /// This is the total number of Curio SPs that will be registered and approved
     /// in the service provider registry. These SPs can accept storage deals.
     /// Must satisfy: ENDORSED_PDP_SP_COUNT <= APPROVED_PDP_SP_COUNT <= ACTIVE_PDP_SP_COUNT <= MAX_PDP_SP_COUNT
-    /// Default: 1
+    /// Default: 2
     pub approved_pdp_sp_count: usize,
 
     /// Number of endorsed PDP service providers.
@@ -342,16 +375,14 @@ pub struct Config {
     /// Some may be approved, some may not (for testing unapproved SP scenarios).
     /// Total miners = 1 (lotus-miner) + ACTIVE_PDP_SP_COUNT (curio SPs)
     /// Must satisfy: ENDORSED_PDP_SP_COUNT <= APPROVED_PDP_SP_COUNT <= ACTIVE_PDP_SP_COUNT <= MAX_PDP_SP_COUNT
-    /// Default: 1
+    /// Default: 2
     pub active_pdp_sp_count: usize,
 }
 
 impl Default for Config {
     /// Creates a default configuration with sensible defaults.
     ///
-    /// The default configuration sets up a minimal cluster with one of each
-    /// node type and assumes pre-built executables are available in standard
-    /// system locations (/usr/local/bin/).
+    /// Starts two active, approved providers, one of which is endorsed.
     ///
     /// The defaults should always use `GitCommit` or `GitTag` locations to ensure
     /// reproducibility.
@@ -361,6 +392,7 @@ impl Default for Config {
             port_range_count: 100,
             lotus: default_dependency_location("lotus")
                 .expect("lotus default dependency must not be bundled"),
+            lotus_build_type: LotusBuildType::TwoK,
             curio: default_dependency_location("curio")
                 .expect("curio default dependency must not be bundled"),
             filecoin_services: default_dependency_location("filecoin-services")
@@ -410,7 +442,7 @@ impl Config {
 
 #[cfg(test)]
 mod tests {
-    use super::{default_dependency_repository, Config, Location};
+    use super::{default_dependency_repository, Config, Location, LotusBuildType};
 
     const DEFAULT_URL: &str = "https://github.com/default/repo.git";
 
@@ -554,21 +586,21 @@ mod tests {
             config.lotus,
             Location::GitTag {
                 url: default_dependency_repository("lotus"),
-                tag: "v1.37.0".to_string(),
+                tag: "v1.39.1".to_string(),
             }
         );
         assert_eq!(
             config.curio,
             Location::GitTag {
                 url: default_dependency_repository("curio"),
-                tag: "v1.28.6".to_string(),
+                tag: "v1.29.3".to_string(),
             }
         );
         assert_eq!(
             config.filecoin_services,
             Location::GitTag {
                 url: default_dependency_repository("filecoin-services"),
-                tag: "v1.4.0".to_string(),
+                tag: "v1.6.0".to_string(),
             }
         );
         assert_eq!(
@@ -585,7 +617,7 @@ mod tests {
         let config = Config {
             pdp: Some(Location::GitTag {
                 url: "https://github.com/FilOzone/pdp.git".to_string(),
-                tag: "v3.5.0".to_string(),
+                tag: "v3.6.0".to_string(),
             }),
             ..Default::default()
         };
@@ -594,5 +626,30 @@ mod tests {
 
         assert!(serialized.contains("pdp"));
         assert!(serialized.contains("https://github.com/FilOzone/pdp.git"));
+    }
+
+    #[test]
+    fn config_without_lotus_build_type_uses_2k() {
+        let serialized = toml::to_string(&Config::default()).unwrap();
+        assert!(serialized.contains("lotus_build_type = \"2k\""));
+
+        let without_field: String = serialized
+            .lines()
+            .filter(|line| !line.starts_with("lotus_build_type"))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        let parsed: Config = toml::from_str(&without_field).unwrap();
+
+        assert_eq!(parsed.lotus_build_type, LotusBuildType::TwoK);
+    }
+
+    #[test]
+    fn config_parses_debug_lotus_build_type() {
+        let serialized = toml::to_string(&Config::default())
+            .unwrap()
+            .replace("lotus_build_type = \"2k\"", "lotus_build_type = \"debug\"");
+        let parsed: Config = toml::from_str(&serialized).unwrap();
+
+        assert_eq!(parsed.lotus_build_type, LotusBuildType::Debug);
     }
 }
