@@ -100,7 +100,7 @@ export async function assertDeletionRejected(
   let hash: Hash
   try {
     const result = await operation()
-    hash = result.hash
+    hash = result.txHash
   } catch (error) {
     if (DeletePieceError.is(error) && hasExpectedReason(error, reason)) {
       console.log(`Rejected as expected: ${label}: ${error.message}`)

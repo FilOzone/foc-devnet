@@ -5,6 +5,7 @@
 use super::docker;
 use super::logging;
 use super::Project;
+use crate::config::LotusBuildType;
 use crate::docker::core::{get_current_gid, get_current_uid};
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
@@ -21,6 +22,7 @@ pub fn run_build_in_container(
     source_dir: &str,
     output_dir: &str,
     project: &Project,
+    lotus_build_type: LotusBuildType,
     image_tag: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     info!("Building {} in container...", project);
@@ -41,8 +43,12 @@ pub fn run_build_in_container(
 
     let docker_run_args =
         docker::setup_docker_run_args(source_dir, output_dir, image_tag, project)?;
-    let build_script =
-        docker::setup_build_script(project, container_source_dir, container_output_dir);
+    let build_script = docker::setup_build_script(
+        project,
+        lotus_build_type,
+        container_source_dir,
+        container_output_dir,
+    );
 
     execute_build_process(docker_run_args, build_script, &log_path, project)?;
 

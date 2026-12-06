@@ -26,6 +26,7 @@ async function snapshot(
 ): Promise<DataSetSnapshot> {
   const dataSet = await getPdpDataSet(synapse.client, { dataSetId })
   if (dataSet == null) throw new Error(`Data set ${dataSetId} is not readable`)
+  if (dataSet.provider == null) throw new Error(`Data set ${dataSetId} has no available provider`)
   const [activePieceCount, rail, payment] = await Promise.all([
     getActivePieceCount(synapse.client, { dataSetId }),
     getRail(synapse.client, { railId: dataSet.pdpRailId }),

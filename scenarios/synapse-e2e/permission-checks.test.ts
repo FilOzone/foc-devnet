@@ -225,7 +225,7 @@ test('reverted transactions must have the expected contract rejection', async ()
     ),
   })
   const synapse = { client } as unknown as ScenarioSynapse
-  const remove = () => Promise.resolve({ hash })
+  const remove = () => Promise.resolve({ txHash: hash, dataSetId: 1n, pieceIds: [1n] })
   const terminate = async () => {
     throw new WaitForTerminateServiceRejectedError(hash)
   }

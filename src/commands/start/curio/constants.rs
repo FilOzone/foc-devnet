@@ -18,6 +18,7 @@ Enable = true
 ListenAddress = "0.0.0.0:4702"
 
 [Subsystems]
+GuiAddress = "0.0.0.0:4701"
 EnableCommP = true
 EnableMoveStorage = true
 EnablePDP = true
@@ -30,7 +31,6 @@ Disable = true
 
 /// Wait times (in seconds)
 pub const DB_SETUP_WAIT_SECS: u64 = 10;
-pub const STORAGE_ATTACH_WAIT_SECS: u64 = 5;
 pub const PDP_KEY_IMPORT_WAIT_SECS: u64 = 5;
 
 /// Verification test file size

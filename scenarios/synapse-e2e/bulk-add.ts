@@ -46,9 +46,9 @@ async function main(): Promise<void> {
     'Piece CIDs are not unique'
   )
 
-  const confirmed = await SP.waitForAddPieces({ statusUrl: added.statusUrl, timeout: 180_000, pollInterval: 1000 })
-  assert.equal(confirmed.piecesAdded, true, 'Batched pieces were not added')
-  assert.equal(confirmed.confirmedPieceIds.length, REQUIRED_PIECES, 'Batched piece confirmation was incomplete')
+  const confirmed = await SP.waitForAddPieces({ client: synapse.client, ...added, timeout: 180_000 })
+  assert.equal(confirmed.dataSetId, copy.dataSetId, 'Batched pieces were added to the wrong data set')
+  assert.equal(confirmed.pieceIds.length, REQUIRED_PIECES, 'Batched piece confirmation was incomplete')
   console.log(`Added ${REQUIRED_PIECES} pieces in one batch: tx=${confirmed.txHash}`)
 
   const activePieceCount = await getActivePieceCount(synapse.client, { dataSetId: copy.dataSetId })
