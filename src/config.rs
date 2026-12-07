@@ -322,7 +322,7 @@ impl Default for Config {
             lotus_build_type: LotusBuildType::TwoK,
             curio: Location::GitTag {
                 url: "https://github.com/filecoin-project/curio.git".to_string(),
-                tag: "v1.29.3".to_string(),
+                tag: "v1.29.4".to_string(),
             },
             filecoin_services: Location::GitTag {
                 url: "https://github.com/FilOzone/filecoin-services.git".to_string(),
