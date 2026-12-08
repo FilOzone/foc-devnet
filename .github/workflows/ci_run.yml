@@ -497,6 +497,15 @@ jobs:
       env:
         JOB_STATUS: ${{ job.status }}
       run: |
+        # RunsOn writes this marker before failing the interrupted step.
+        MAX_SPOT_RETRY_ATTEMPT=2
+        if [[ "$JOB_STATUS" != "success" && "$GITHUB_RUN_ATTEMPT" -le "$MAX_SPOT_RETRY_ATTEMPT" &&
+              -f /runs-on/spot-interrupted ]]; then
+          printf 'passed=false\nfile=false\n' >> "$GITHUB_OUTPUT"
+          echo "Skipping issue and Slack for a retryable Spot interruption"
+          exit 0
+        fi
+
         if [[ "$JOB_STATUS" == "success" ]]; then
           PASSED="true"
         else
