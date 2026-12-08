@@ -99,7 +99,7 @@
       "npm_package": "@filoz/synapse-sdk",
       "default": {
         "strategy": "npm_version",
-        "version": "3.0.1"
+        "version": "3.2.0"
       },
       "stability": {
         "strategy": "npm_version",
