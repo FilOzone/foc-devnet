@@ -16,7 +16,12 @@ export is present:
 
 ```bash
 ./scripts/setup-scenarios-prerequisites.sh
+
+# Run the core scenario suite
 python3 scenarios/run.py
+
+# Include extended optional scenarios
+python3 scenarios/run.py --include-optional
 
 # Or run a single scenario without the suite report
 python3 scenarios/test_basic_balances.py
@@ -51,5 +56,7 @@ the example above, makes it available to scenarios using a custom base directory
 ### CI integration
 
 CI runs scenarios after startup and uploads the report as a workflow artifact.
+Pull requests run the core suite by default. Apply the `run-optional-scenarios`
+label to rerun the same pull-request CI with the extended scenarios included.
 Nightly or manually enabled reporting can also create or update a GitHub issue.
 See [CI Dependency Profiles](../ci/README.md) for dependency selection and pins.
