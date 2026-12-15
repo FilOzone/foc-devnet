@@ -317,7 +317,7 @@ impl Default for Config {
             port_range_count: 100,
             lotus: Location::GitTag {
                 url: "https://github.com/filecoin-project/lotus.git".to_string(),
-                tag: "v1.39.1".to_string(),
+                tag: "v1.39.2".to_string(),
             },
             lotus_build_type: LotusBuildType::TwoK,
             curio: Location::GitTag {
