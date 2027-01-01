@@ -59,7 +59,7 @@ jobs:
 
     # Free up disk space on GitHub Actions runner to avoid "no space left" errors
     - name: "EXEC: {Free up disk space}, independent"
-      uses: endersonmenezes/free-disk-space@24d3e2af1fe79ccdde8844605337a8835e20d012 # v4
+      uses: endersonmenezes/free-disk-space@4516616667e257a13e9a7738695253958f4bb4c6 # v4
       with:
         remove_android: true
         remove_dotnet: true
@@ -73,7 +73,7 @@ jobs:
 
     # Setup Rust toolchain and restore cached dependencies
     - name: "EXEC: {Setup Rust toolchain}, independent"
-      uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+      uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
 
     # CACHE-RUST: Rust dependencies and build artifacts
     # These are keyed on the Cargo.lock file to ensure cache validity
@@ -128,7 +128,7 @@ jobs:
 
     # Dependency profile resolution queries Git refs and npm release metadata.
     - name: "EXEC: {Setup Node.js}, independent"
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '24.x'
         check-latest: true
